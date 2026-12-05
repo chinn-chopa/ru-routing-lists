@@ -49,3 +49,11 @@ Upstream README описывает dataset как агрегированные c
 - `@ngenix`, `@servicepipe` and similar upstream annotations are **not** network reachability proof. There are no independent Flexus operator PASS results for these datasets.
 - `hydraponique/roscomvpn-geosite/data/whitelist` includes entries from third-party repositories. Its root MIT license alone does not establish redistribution permission for every imported entry; therefore no ROSCOMVPN data is included.
 - Vahellame GeoIP `trash` is a format-size placeholder, not a whitelist. `category-public-dns` is excluded because public resolvers should not be treated as generic accessible VPN destinations.
+
+## EU_REQUIRED candidate
+
+`eu-required-domains.txt` — четыре явно выбранных имени, приведённых к exact `full:` rules, из [pinned `data/google-deepmind`](https://github.com/v2fly/domain-list-community/blob/3b638b55da25c985a89e9e00fe124030dea87eab/data/google-deepmind). Остальные правила upstream не включены.
+
+- Source Git blob: `34615929596bb6edcab06a87ec823bd9c73c7fbf`.
+- Upstream [MIT license](https://github.com/v2fly/domain-list-community/blob/3b638b55da25c985a89e9e00fe124030dea87eab/LICENSE), Git blob `1f086538ba3a1d26f46ec44cfda12c2a0c4753a6`, Copyright (c) 2018-2019 V2Ray.
+- Полный upstream notice сохраняется в `sources.json` и generated `manifest.json` (`license.notice`); его байты проверяются по approved license Git blob.

@@ -88,6 +88,22 @@ def validate_sources_manifest(manifest: dict) -> None:
         if not isinstance(license_info, dict) or not license_info.get("spdx") or not license_info.get("source_url"):
             raise BuildError(f"{name}: license.spdx and license.source_url are required")
 
+        if "exact_domain_allowlist" in source:
+            allowlist = source["exact_domain_allowlist"]
+            if kind != "domain_rule" or not isinstance(allowlist, list) or not allowlist:
+                raise BuildError(f"{name}: exact_domain_allowlist requires a non-empty domain_rule list")
+            if any(not isinstance(host, str) or normalize_domain_suffixes(host) != [host] for host in allowlist):
+                raise BuildError(f"{name}: exact_domain_allowlist must contain canonical hostnames")
+            if len(set(allowlist)) != len(allowlist):
+                raise BuildError(f"{name}: exact_domain_allowlist contains duplicate hostnames")
+            tracking = source.get("tracking")
+            if not isinstance(tracking, dict) or tracking.get("ref") != revision:
+                raise BuildError(f"{name}: exact_domain_allowlist requires tracking.ref to equal the pinned revision")
+            notice = license_info.get("notice")
+            approved = license_info.get("approved_git_blob_sha")
+            if not isinstance(notice, str) or git_blob_sha(notice.encode("utf-8")) != approved:
+                raise BuildError(f"{name}: license.notice must reproduce the approved Git blob")
+
         redistribution = source.get("redistribution")
         publish = source.get("publish", True)
         if not isinstance(redistribution, dict):
@@ -189,6 +205,15 @@ def normalize_domain_rules(text: str) -> list[str]:
     )
 
 
+def project_exact_domain_rules(text: str, allowlist: list[str]) -> list[str]:
+    """Select literal upstream entries; never expand suffixes or follow includes."""
+    lines = {_strip_line(raw) for raw in text.splitlines()}
+    for host in allowlist:
+        if lines.isdisjoint((host, f"full:{host}", f"domain:{host}")):
+            raise BuildError(f"exact allowlisted hostname missing from source: {host}")
+    return sorted(f"full:{host}" for host in allowlist)
+
+
 def domain_rules_overlap(left: str, right: str) -> bool:
     left_kind, left_domain = left.split(":", 1)
     right_kind, right_domain = right.split(":", 1)
@@ -249,6 +274,8 @@ def build(
                     "publish": publish,
                 }
             )
+            if "exact_domain_allowlist" in source:
+                rendered_sources[-1]["exact_domain_allowlist"] = sorted(source["exact_domain_allowlist"])
             if not publish:
                 continue
 
@@ -264,7 +291,10 @@ def build(
             except UnicodeDecodeError as exc:
                 raise BuildError(f"{source['name']}: input is not UTF-8") from exc
 
-            values = normalize(source["kind"], text)
+            if "exact_domain_allowlist" in source:
+                values = project_exact_domain_rules(text, source["exact_domain_allowlist"])
+            else:
+                values = normalize(source["kind"], text)
             if source["kind"] == "domain_rule":
                 domain_rule_sets[source["output"]] = values
             payload = encoded_lines(values)

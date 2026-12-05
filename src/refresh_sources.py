@@ -130,16 +130,26 @@ def resolve_sources(
         repo_api = quote(repository, safe="/")
         ref_api = quote(ref, safe="")
 
-        query = urlencode({"sha": ref, "path": source_path, "per_page": 1})
-        path_commits = getter(f"/repos/{repo_api}/commits?{query}")
-        if not isinstance(path_commits, list) or not path_commits:
-            raise RefreshError(f"{source['name']}: no commit found for tracked source path")
-        revision, source_timestamp = _commit_identity(path_commits[0], source["name"], "source path")
+        pinned = "exact_domain_allowlist" in source
+        if pinned:
+            commit = getter(f"/repos/{repo_api}/commits/{ref_api}")
+            revision, source_timestamp = _commit_identity(commit, source["name"], "pinned ref")
+            if revision != ref:
+                raise RefreshError(f"{source['name']}: pinned ref resolved to a different revision")
+            head_revision = revision
+        else:
+            query = urlencode({"sha": ref, "path": source_path, "per_page": 1})
+            path_commits = getter(f"/repos/{repo_api}/commits?{query}")
+            if not isinstance(path_commits, list) or not path_commits:
+                raise RefreshError(f"{source['name']}: no commit found for tracked source path")
+            revision, source_timestamp = _commit_identity(path_commits[0], source["name"], "source path")
 
-        head_commit = getter(f"/repos/{repo_api}/commits/{ref_api}")
-        head_revision, _ = _commit_identity(head_commit, source["name"], "tracked ref")
+            head_commit = getter(f"/repos/{repo_api}/commits/{ref_api}")
+            head_revision, _ = _commit_identity(head_commit, source["name"], "tracked ref")
 
         blob_sha = _content_blob(getter, repo_api, source_path, revision, source["name"])
+        if pinned and blob_sha != source["git_blob_sha"]:
+            raise RefreshError(f"{source['name']}: source Git blob differs from the approved pin")
         approved_license_blob = source["license"]["approved_git_blob_sha"]
         source_license_blob = _content_blob(getter, repo_api, license_path, revision, source["name"])
         if source_license_blob != approved_license_blob:

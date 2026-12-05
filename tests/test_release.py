@@ -44,6 +44,45 @@ class RefreshSourcesTests(unittest.TestCase):
             ],
         }
 
+    def make_pinned_case(self) -> tuple[dict, dict]:
+        manifest = self.make_manifest()
+        source = manifest["sources"][0]
+        revision = source["revision"]
+        source.update(
+            kind="domain_rule",
+            exact_domain_allowlist=["only.example"],
+            verification={"operator_access": "unverified"},
+        )
+        source["tracking"]["ref"] = revision
+        notice = "MIT test notice\n"
+        license_blob = builder.git_blob_sha(notice.encode())
+        source["license"].update(notice=notice, approved_git_blob_sha=license_blob)
+        responses = {
+            f"/repos/example/data/commits/{revision}": {
+                "sha": revision, "commit": {"committer": {"date": "2026-09-08T10:00:00Z"}},
+            },
+            f"/repos/example/data/contents/domains.txt?ref={revision}": {"sha": source["git_blob_sha"]},
+            f"/repos/example/data/contents/LICENSE?ref={revision}": {"sha": license_blob},
+        }
+        return manifest, responses
+
+    def test_resolve_exact_projection_verifies_only_the_pinned_revision(self):
+        manifest, responses = self.make_pinned_case()
+        original = manifest["sources"][0]
+        source = refresh_sources.resolve_sources(manifest, responses.__getitem__)["sources"][0]
+        self.assertEqual(source["revision"], original["revision"])
+        self.assertEqual(source["git_blob_sha"], original["git_blob_sha"])
+        self.assertEqual(source["license"]["checked_revision"], original["revision"])
+        self.assertEqual(source["exact_domain_allowlist"], ["only.example"])
+
+    def test_resolve_exact_projection_rejects_pin_mismatches(self):
+        for index, message in enumerate(("pinned ref", "source Git blob", "license at source revision")):
+            with self.subTest(message=message):
+                manifest, responses = self.make_pinned_case()
+                list(responses.values())[index]["sha"] = "e" * 40
+                with self.assertRaisesRegex(refresh_sources.RefreshError, message):
+                    refresh_sources.resolve_sources(manifest, responses.__getitem__)
+
     def test_resolve_sources_uses_last_path_commit_and_checks_current_license(self):
         manifest = self.make_manifest()
         source_revision = "d" * 40
