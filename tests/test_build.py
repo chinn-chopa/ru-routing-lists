@@ -97,6 +97,64 @@ class BuildTests(unittest.TestCase):
             ],
         }
 
+    def make_exact_manifest(self, raw: bytes) -> dict:
+        manifest = self.make_manifest(raw, b"192.0.2.0/24\n")
+        source = manifest["sources"][0]
+        notice = "MIT test notice\n"
+        source.update(
+            kind="domain_rule",
+            exact_domain_allowlist=["second.example", "first.example"],
+            tracking={"ref": source["revision"]},
+            verification={"operator_access": "unverified"},
+        )
+        source["license"].update(notice=notice, approved_git_blob_sha=builder.git_blob_sha(notice.encode()))
+        return manifest
+
+    def test_build_projects_only_exact_literal_members(self):
+        raw = (
+            b"full:second.example # inline comment\nfirst.example\n"
+            b"domain:example\nthird.example\ninclude:another-file\n"
+            b"regexp:^other[.]example$\nsub.first.example\n"
+        )
+        manifest = self.make_exact_manifest(raw)
+        payloads = {manifest["sources"][0]["url"]: raw, manifest["sources"][1]["url"]: b"192.0.2.0/24\n"}
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "dist"
+            result = builder.build(manifest, output, fetcher=payloads.__getitem__)
+            self.assertEqual((output / "domains.txt").read_bytes(), b"full:first.example\nfull:second.example\n")
+            source = next(source for source in result["sources"] if source["name"] == "domains")
+            self.assertEqual(source["exact_domain_allowlist"], ["first.example", "second.example"])
+            self.assertEqual(source["verification"]["operator_access"], "unverified")
+            self.assertEqual(source["license"]["notice"], "MIT test notice\n")
+
+    def test_exact_projection_rejects_missing_entry_even_if_suffix_would_match(self):
+        raw = b"domain:example\nfirst.example\n# second.example\ninclude:second.example\n"
+        manifest = self.make_exact_manifest(raw)
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "dist"
+            with self.assertRaisesRegex(builder.BuildError, "missing from source: second.example"):
+                builder.build(manifest, output, fetcher=lambda _: raw)
+            self.assertFalse(output.exists())
+
+    def test_exact_projection_rejects_invalid_allowlist(self):
+        for allowlist in ([], "first.example", ["*.example"], ["full:first.example"],
+                          ["First.example"], ["first.example", "first.example"]):
+            with self.subTest(allowlist=allowlist), self.assertRaises(builder.BuildError):
+                manifest = self.make_exact_manifest(b"first.example\n")
+                manifest["sources"][0]["exact_domain_allowlist"] = allowlist
+                builder.validate_sources_manifest(manifest)
+
+    def test_exact_projection_rejects_moving_ref_and_changed_notice(self):
+        manifest = self.make_exact_manifest(b"first.example\n")
+        source = manifest["sources"][0]
+        source["tracking"]["ref"] = "master"
+        with self.assertRaisesRegex(builder.BuildError, "tracking.ref to equal the pinned revision"):
+            builder.validate_sources_manifest(manifest)
+        source["tracking"]["ref"] = source["revision"]
+        source["license"]["notice"] = "changed"
+        with self.assertRaisesRegex(builder.BuildError, "license.notice must reproduce the approved Git blob"):
+            builder.validate_sources_manifest(manifest)
+
     def test_build_is_byte_reproducible(self):
         domain_raw = b"ru\nexample.ru\nRU\n"
         cidr_raw = b"192.0.2.0/24\n10.0.0.0/8\n"

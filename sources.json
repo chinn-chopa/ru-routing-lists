@@ -134,6 +134,46 @@
         "operator_access": "unverified",
         "basis": "upstream curation; no independent Flexus mobile PASS"
       }
+    },
+    {
+      "name": "v2fly-eu-required-domains",
+      "kind": "domain_rule",
+      "output": "eu-required-domains.txt",
+      "url": "https://raw.githubusercontent.com/v2fly/domain-list-community/3b638b55da25c985a89e9e00fe124030dea87eab/data/google-deepmind",
+      "revision": "3b638b55da25c985a89e9e00fe124030dea87eab",
+      "git_blob_sha": "34615929596bb6edcab06a87ec823bd9c73c7fbf",
+      "tracking": {
+        "repository": "v2fly/domain-list-community",
+        "ref": "3b638b55da25c985a89e9e00fe124030dea87eab",
+        "path": "data/google-deepmind",
+        "license_path": "LICENSE"
+      },
+      "exact_domain_allowlist": [
+        "ai.google.dev",
+        "aistudio.google.com",
+        "gemini.google.com",
+        "generativelanguage.googleapis.com"
+      ],
+      "roles": [
+        "primary"
+      ],
+      "license": {
+        "spdx": "MIT",
+        "source_url": "https://github.com/v2fly/domain-list-community/blob/3b638b55da25c985a89e9e00fe124030dea87eab/LICENSE",
+        "approved_git_blob_sha": "1f086538ba3a1d26f46ec44cfda12c2a0c4753a6",
+        "notice": "MIT License\n\nCopyright (c) 2018-2019 V2Ray\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+      },
+      "redistribution": {
+        "allowed": true,
+        "attribution": "v2fly/domain-list-community; Copyright (c) 2018-2019 V2Ray"
+      },
+      "provenance": {
+        "depends_on": []
+      },
+      "verification": {
+        "operator_access": "unverified",
+        "basis": "explicit selection from public upstream; no independent operator access verification"
+      }
     }
   ]
 }

@@ -22,6 +22,13 @@
       "max_byte_change_fraction": 0.45,
       "max_rule_churn_fraction": 0.35
     },
+    "eu-required-domains.txt": {
+      "min_entries": 4,
+      "max_entries": 4,
+      "max_entry_change_fraction": 0,
+      "max_byte_change_fraction": 0,
+      "max_rule_churn_fraction": 0
+    },
     "whitelist-candidate-finance.txt": {
       "min_entries": 20,
       "max_entries": 100,
@@ -31,6 +38,9 @@
     }
   },
   "sources": {
+    "v2fly-eu-required-domains": {
+      "max_age_hours": null
+    },
     "v2fly-ru-domain-suffixes": {
       "max_age_hours": null
     },
@@ -45,6 +55,7 @@
     }
   },
   "allowed_new_artifacts": [
+    "eu-required-domains.txt",
     "whitelist-candidate-finance.txt",
     "whitelist-candidate-gov.txt"
   ]
