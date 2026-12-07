@@ -23,19 +23,6 @@
         "github-runner"
       ],
       "enabled": false
-    },
-    {
-      "description": "Keep Python 3.12 until deterministic data migration is approved",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "matchDepTypes": [
-        "uses-with"
-      ],
-      "matchDepNames": [
-        "python"
-      ],
-      "allowedVersions": "/^3\\.12(?:\\.\\d+)?$/"
     }
   ]
 }
